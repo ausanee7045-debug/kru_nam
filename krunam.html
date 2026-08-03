@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Farm Island 3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --glass: rgba(255, 255, 255, 0.18);
+      --glass-strong: rgba(255, 255, 255, 0.30);
+      --line: rgba(255, 255, 255, 0.42);
+      --shadow: 0 16px 40px rgba(14, 63, 83, 0.22);
+      --text: #173b49;
+      --green: #48b96e;
+      --green-dark: #278453;
+      --yellow: #ffd25f;
+      --red: #ef6461;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Kanit", sans-serif;
+      background: linear-gradient(180deg, #8ddcf3 0%, #d9f7f2 63%, #fff4ca 100%);
+      color: var(--text);
+      user-select: none;
+    }
+
+    button, input { font: inherit; }
+
+    #game {
+      position: fixed;
+      inset: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+    }
+
+    #topbar {
+      position: fixed;
+      z-index: 10;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, calc(100% - 28px));
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border-radius: 22px;
+      pointer-events: none;
+    }
+
+    .stat {
+      min-height: 52px;
+      padding: 7px 10px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255,255,255,.35);
+      border: 1px solid rgba(255,255,255,.46);
+      overflow: hidden;
+    }
+
+    .stat-icon {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.66);
+      font-size: 20px;
+    }
+
+    .stat-copy {
+      min-width: 0;
+      line-height: 1.12;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      opacity: .73;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #shop {
+      position: fixed;
+      z-index: 12;
+      left: 16px;
+      bottom: 16px;
+      width: min(395px, calc(100% - 32px));
+      border-radius: 25px;
+      padding: 12px;
+    }
+
+    .shop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .shop-title {
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(255,255,255,.22);
+      border-radius: 13px;
+      padding: 4px;
+    }
+
+    .tab-btn {
+      border: 0;
+      cursor: pointer;
+      color: var(--text);
+      background: transparent;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+      transition: .2s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(255,255,255,.76);
+      box-shadow: 0 6px 14px rgba(24, 85, 91, .14);
+      font-weight: 600;
+    }
+
+    .shop-panel {
+      display: none;
+    }
+
+    .shop-panel.active {
+      display: block;
+    }
+
+    #seedGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .seed-card, .build-card {
+      position: relative;
+      border: 1px solid rgba(255,255,255,.48);
+      background: rgba(255,255,255,.33);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 9px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+      min-height: 82px;
+    }
+
+    .seed-card:hover, .build-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,.55);
+    }
+
+    .seed-card.selected {
+      background: rgba(237,255,223,.80);
+      border-color: rgba(62, 164, 88, .78);
+      box-shadow: 0 0 0 2px rgba(82, 190, 108, .23), 0 8px 20px rgba(32, 122, 64, .18);
+    }
+
+    .seed-emoji {
+      font-size: 25px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .seed-name, .build-name {
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.15;
+    }
+
+    .seed-meta, .build-meta {
+      font-size: 10px;
+      opacity: .75;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+
+    #buildGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .build-card {
+      min-height: 100px;
+    }
+
+    .build-card:disabled {
+      opacity: .52;
+      cursor: not-allowed;
+      filter: grayscale(.2);
+    }
+
+    .build-price {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.56);
+    }
+
+    #actions {
+      position: fixed;
+      z-index: 11;
+      right: 16px;
+      bottom: 16px;
+      width: min(310px, calc(100% - 32px));
+      border-radius: 23px;
+      padding: 12px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .main-btn {
+      flex: 1;
+      min-height: 50px;
+      border: 0;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(17, 83, 54, .20);
+      transition: transform .16s ease, filter .16s ease;
+    }
+
+    .main-btn:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .main-btn:active { transform: scale(.98); }
+
+    #sellBtn {
+      background: linear-gradient(135deg, #3ebc77, #228b5d);
+    }
+
+    #resetBtn {
+      flex: 0 0 55px;
+      background: linear-gradient(135deg, #ff9f57, #ed6d4e);
+      font-size: 20px;
+    }
+
+    #inventory {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 27px;
+    }
+
+    .inventory-chip {
+      background: rgba(255,255,255,.52);
+      border: 1px solid rgba(255,255,255,.48);
+      padding: 4px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .inventory-empty {
+      font-size: 11px;
+      opacity: .72;
+      padding: 5px 2px;
+    }
+
+    #tip {
+      position: fixed;
+      z-index: 9;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    #soundBtn {
+      position: fixed;
+      z-index: 14;
+      top: 86px;
+      right: 16px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.55);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    #quizModal, #welcome {
+      position: fixed;
+      z-index: 30;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(19, 52, 65, .23);
+      backdrop-filter: blur(8px);
+    }
+
+    #welcome {
+      display: flex;
+      z-index: 40;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255,255,255,.62), transparent 35%),
+        rgba(30, 92, 106, .24);
+    }
+
+    .modal-card {
+      width: min(470px, 100%);
+      border-radius: 28px;
+      padding: 22px;
+      background: rgba(255,255,255,.74);
+      border: 1px solid rgba(255,255,255,.78);
+      box-shadow: 0 28px 70px rgba(13, 62, 75, .32);
+      text-align: center;
+    }
+
+    .welcome-logo {
+      width: 90px;
+      height: 90px;
+      border-radius: 28px;
+      margin: 0 auto 13px;
+      display: grid;
+      place-items: center;
+      font-size: 52px;
+      background: linear-gradient(145deg, #f9ffdc, #b8f0b7);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.65), 0 16px 35px rgba(51, 122, 78, .22);
+    }
+
+    .modal-card h1, .modal-card h2 {
+      margin: 0 0 8px;
+    }
+
+    .modal-card p {
+      margin: 0 0 16px;
+      opacity: .76;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    #startBtn {
+      width: 100%;
+      min-height: 52px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #60ca77, #2d9c68);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #question {
+      font-size: 31px;
+      font-weight: 800;
+      margin: 14px 0 18px;
+      color: #215266;
+    }
+
+    #answers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .answer-btn {
+      min-height: 54px;
+      border: 1px solid rgba(55, 133, 144, .18);
+      border-radius: 15px;
+      background: rgba(255,255,255,.72);
+      cursor: pointer;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      transition: .15s ease;
+    }
+
+    .answer-btn:hover {
+      background: #effff2;
+      transform: translateY(-2px);
+    }
+
+    #closeQuiz {
+      margin-top: 10px;
+      border: 0;
+      background: transparent;
+      color: #52717d;
+      cursor: pointer;
+      padding: 7px 12px;
+    }
+
+    #floatingLayer {
+      position: fixed;
+      z-index: 25;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .float-text {
+      position: absolute;
+      font-size: 18px;
+      font-weight: 800;
+      color: white;
+      text-shadow: 0 2px 8px rgba(16, 50, 60, .55);
+      animation: floatUp 1.35s ease-out forwards;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    .float-text.good { color: #ecffb5; }
+    .float-text.bad { color: #ffd2ce; }
+    .float-text.coin { color: #fff4a3; }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 4px) scale(.78); }
+      18% { opacity: 1; transform: translate(-50%, -8px) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -80px) scale(.95); }
+    }
+
+    #toast {
+      position: fixed;
+      z-index: 27;
+      left: 50%;
+      top: 90px;
+      transform: translate(-50%, -12px);
+      padding: 10px 15px;
+      border-radius: 14px;
+      background: rgba(26, 69, 78, .86);
+      color: white;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .22s ease;
+      box-shadow: 0 14px 30px rgba(12, 51, 62, .28);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 820px) {
+      #topbar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #soundBtn { top: 145px; }
+      #shop {
+        left: 10px;
+        bottom: 10px;
+        width: min(360px, calc(56% - 14px));
+      }
+      #actions {
+        right: 10px;
+        bottom: 10px;
+        width: calc(44% - 10px);
+      }
+      #seedGrid { grid-template-columns: repeat(2, 1fr); max-height: 242px; overflow: auto; }
+      #tip { display: none; }
+    }
+
+    @media (max-width: 590px) {
+      #topbar {
+        top: 7px;
+        width: calc(100% - 14px);
+        gap: 5px;
+        padding: 7px;
+        border-radius: 17px;
+      }
+      .stat { min-height: 43px; padding: 5px 7px; gap: 6px; }
+      .stat-icon { width: 29px; height: 29px; flex-basis: 29px; font-size: 16px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 12px; }
+      #soundBtn { top: 112px; right: 9px; width: 40px; height: 40px; }
+      #shop {
+        width: calc(100% - 20px);
+        max-height: 245px;
+        bottom: 87px;
+      }
+      #actions {
+        width: calc(100% - 20px);
+        bottom: 9px;
+        padding: 8px;
+      }
+      #inventory { display: none; }
+      .main-btn { min-height: 51px; }
+      .shop-title { font-size: 15px; }
+      .seed-card { min-height: 67px; padding: 7px; }
+      .seed-emoji { font-size: 20px; margin-bottom: 2px; }
+      .seed-meta { font-size: 9px; }
+      #seedGrid { grid-template-columns: repeat(3, 1fr); max-height: 156px; }
+      #buildGrid { grid-template-columns: 1fr 1fr; max-height: 156px; overflow: auto; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="topbar" class="glass">
+    <div class="stat">
+      <div class="stat-icon">🪙</div>
+      <div class="stat-copy">
+        <div class="stat-label">เหรียญ</div>
+        <div id="coinValue" class="stat-value">100</div>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🌱</div>
+      <div class="stat-copy">
+        <div class="stat-label">เมล็ดที่เลือก</div>
+        <div id="selectedValue" class="stat-value">มะเขือ</div>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🧺</div>
+      <div class="stat-copy">
+        <div class="stat-label">ผลผลิตในคลัง</div>
+        <div id="inventoryValue" class="stat-value">0 ชิ้น</div>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-copy">
+        <div class="stat-label">สถานะพิเศษ</div>
+        <div id="buffValue" class="stat-value">ปกติ</div>
+      </div>
+    </div>
+  </div>
+
+  <button id="soundBtn" class="glass" title="เปิด/ปิดเสียง">🔊</button>
+
+  <section id="shop" class="glass">
+    <div class="shop-head">
+      <div class="shop-title">🛍️ ร้านค้าฟาร์ม</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="seeds">เมล็ดพันธุ์</button>
+        <button class="tab-btn" data-tab="build">ก่อสร้าง</button>
+      </div>
+    </div>
+
+    <div id="seedsPanel" class="shop-panel active">
+      <div id="seedGrid"></div>
+    </div>
+
+    <div id="buildPanel" class="shop-panel">
+      <div id="buildGrid">
+        <button id="expandBtn" class="build-card">
+          <div class="seed-emoji">🟫➕</div>
+          <div class="build-name">ขยายแปลงผัก</div>
+          <div id="expandMeta" class="build-meta">ปลดล็อกเพิ่มทีละ 1 แปลง</div>
+          <div class="build-price">🪙 150</div>
+        </button>
+        <button id="houseBtn" class="build-card">
+          <div class="seed-emoji">🏡✨</div>
+          <div class="build-name">ต่อเติมบ้าน</div>
+          <div id="houseMeta" class="build-meta">อัปเกรดเป็นระดับ 2</div>
+          <div id="housePrice" class="build-price">🪙 300</div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="actions" class="glass">
+    <div class="action-row">
+      <button id="sellBtn" class="main-btn">ขายผลผลิตทั้งหมด</button>
+      <button id="resetBtn" class="main-btn" title="เริ่มเกมใหม่">↻</button>
+    </div>
+    <div id="inventory"></div>
+  </section>
+
+  <div id="tip" class="glass">ลากเมาส์เพื่อหมุน • เลื่อนล้อเพื่อซูม • คลิกแปลงเพื่อปลูกหรือเก็บเกี่ยว</div>
+  <div id="floatingLayer"></div>
+  <div id="toast"></div>
+
+  <div id="quizModal">
+    <div class="modal-card">
+      <div style="font-size:44px">🤖🧠</div>
+      <h2>Robot Math Quiz</h2>
+      <p>ตอบถูกเพื่อรับพลังรดน้ำ 10 วินาที พืชโตเร็วขึ้น 1.5 เท่า</p>
+      <div id="question">8 × 7 = ?</div>
+      <div id="answers"></div>
+      <button id="closeQuiz">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
+  <div id="welcome">
+    <div class="modal-card">
+      <div class="welcome-logo">🌱</div>
+      <h1>Mini Farm Island 3D</h1>
+      <p>ปลูกผัก เก็บเกี่ยว ขยายฟาร์ม อัปเกรดบ้าน และตอบควิซกับหุ่นยนต์เพื่อรับพลังรดน้ำ</p>
+      <button id="startBtn">เริ่มทำฟาร์ม 🎵</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // ---------- DOM ----------
+    const gameEl = document.getElementById("game");
+    const coinValue = document.getElementById("coinValue");
+    const selectedValue = document.getElementById("selectedValue");
+    const inventoryValue = document.getElementById("inventoryValue");
+    const buffValue = document.getElementById("buffValue");
+    const inventoryEl = document.getElementById("inventory");
+    const seedGrid = document.getElementById("seedGrid");
+    const sellBtn = document.getElementById("sellBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const expandBtn = document.getElementById("expandBtn");
+    const expandMeta = document.getElementById("expandMeta");
+    const houseBtn = document.getElementById("houseBtn");
+    const houseMeta = document.getElementById("houseMeta");
+    const housePrice = document.getElementById("housePrice");
+    const quizModal = document.getElementById("quizModal");
+    const questionEl = document.getElementById("question");
+    const answersEl = document.getElementById("answers");
+    const closeQuiz = document.getElementById("closeQuiz");
+    const floatingLayer = document.getElementById("floatingLayer");
+    const toastEl = document.getElementById("toast");
+    const soundBtn = document.getElementById("soundBtn");
+    const welcome = document.getElementById("welcome");
+    const startBtn = document.getElementById("startBtn");
+
+    // ---------- Game data ----------
+    const CROPS = {
+      eggplant: { name: "มะเขือ", emoji: "🍆", cost: 10, sell: 25, grow: 5, color: 0x7d4bc5, kind: "eggplant" },
+      chili: { name: "พริก", emoji: "🌶️", cost: 20, sell: 60, grow: 8, color: 0xe64d44, kind: "chili" },
+      kale: { name: "คะน้า", emoji: "🥬", cost: 50, sell: 200, grow: 12, color: 0x85d55f, kind: "leaf" },
+      bokchoy: { name: "กวางตุ้ง", emoji: "🥬", cost: 50, sell: 200, grow: 12, color: 0xa4e67c, kind: "bokchoy" },
+      morningglory: { name: "ผักบุ้ง", emoji: "🌿", cost: 50, sell: 200, grow: 12, color: 0x61c875, kind: "vine" },
+      luffa: { name: "บวบเหลี่ยม", emoji: "🥒", cost: 50, sell: 200, grow: 12, color: 0x7fc966, kind: "luffa" }
+    };
+
+    const state = {
+      coins: 100,
+      selectedCrop: "eggplant",
+      unlockedPlots: 6,
+      maxPlots: 12,
+      houseLevel: 1,
+      inventory: Object.fromEntries(Object.keys(CROPS).map(k => [k, 0])),
+      buffUntil: 0,
+      robotBrokenUntil: 0,
+      soundOn: true,
+      audioReady: false
+    };
+
+    let currentQuiz = null;
+    let toastTimer = null;
+
+    // ---------- Audio ----------
+    let popSynth, bellSynth, errorSynth, coinSynth, buildSynth;
+
+    async function ensureAudio() {
+      if (state.audioReady || !window.Tone) return;
+      await Tone.start();
+      popSynth = new Tone.Synth({
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.003, decay: 0.10, sustain: 0.05, release: 0.16 }
+      }).toDestination();
+
+      bellSynth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.005, decay: 0.32, sustain: 0.05, release: 0.7 }
+      }).toDestination();
+
+      errorSynth = new Tone.MembraneSynth({
+        pitchDecay: 0.06,
+        octaves: 3,
+        envelope: { attack: 0.001, decay: 0.24, sustain: 0, release: 0.1 }
+      }).toDestination();
+
+      coinSynth = new Tone.Synth({
+        oscillator: { type: "square" },
+        envelope: { attack: 0.002, decay: 0.08, sustain: 0.02, release: 0.18 }
+      }).toDestination();
+
+      buildSynth = new Tone.FMSynth({
+        harmonicity: 2,
+        modulationIndex: 5,
+        envelope: { attack: 0.01, decay: 0.22, sustain: 0.08, release: 0.35 }
+      }).toDestination();
+
+      state.audioReady = true;
+    }
+
+    function sfx(type) {
+      if (!state.soundOn || !state.audioReady) return;
+      const now = Tone.now();
+      if (type === "plant") popSynth.triggerAttackRelease("C5", "16n", now, 0.45);
+      if (type === "harvest") bellSynth.triggerAttackRelease(["E5", "G5", "C6"], "8n", now, 0.35);
+      if (type === "wrong") errorSynth.triggerAttackRelease("C2", "8n", now, 0.5);
+      if (type === "coin") {
+        coinSynth.triggerAttackRelease("G5", "32n", now, 0.2);
+        coinSynth.triggerAttackRelease("C6", "32n", now + 0.08, 0.18);
+      }
+      if (type === "build") buildSynth.triggerAttackRelease("C4", "8n", now, 0.35);
+      if (type === "correct") bellSynth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n", now, 0.38);
+    }
+
+    // ---------- Three.js setup ----------
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xbdebf2, 28, 52);
+
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
+    camera.position.set(17, 15, 19);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    gameEl.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.1, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.minDistance = 12;
+    controls.maxDistance = 35;
+    controls.minPolarAngle = Math.PI * 0.16;
+    controls.maxPolarAngle = Math.PI * 0.47;
+
+    scene.add(new THREE.HemisphereLight(0xeaffff, 0x799a56, 2.35));
+
+    const sun = new THREE.DirectionalLight(0xfff5d7, 3.25);
+    sun.position.set(12, 19, 10);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18;
+    sun.shadow.camera.bottom = -18;
+    scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(0x9ecfff, 1.0);
+    fill.position.set(-14, 9, -10);
+    scene.add(fill);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const interactive = [];
+    const plots = [];
+    const trees = [];
+    const smokeParticles = [];
+    const waterParticles = [];
+    const sparkParticles = [];
+    const clouds = [];
+
+    // ---------- Materials ----------
+    const MAT = {
+      grass: new THREE.MeshStandardMaterial({ color: 0x79c86a, roughness: 0.95, flatShading: true }),
+      grassLight: new THREE.MeshStandardMaterial({ color: 0x9fdd77, roughness: 0.95, flatShading: true }),
+      sand: new THREE.MeshStandardMaterial({ color: 0xe8c47c, roughness: 1, flatShading: true }),
+      soil: new THREE.MeshStandardMaterial({ color: 0x7d4a2f, roughness: 1, flatShading: true }),
+      soilDark: new THREE.MeshStandardMaterial({ color: 0x5c3527, roughness: 1, flatShading: true }),
+      wood: new THREE.MeshStandardMaterial({ color: 0x8b5535, roughness: 1, flatShading: true }),
+      woodLight: new THREE.MeshStandardMaterial({ color: 0xc27a45, roughness: 1, flatShading: true }),
+      white: new THREE.MeshStandardMaterial({ color: 0xf5f1df, roughness: 0.9, flatShading: true }),
+      roof: new THREE.MeshStandardMaterial({ color: 0xef6a59, roughness: 0.8, flatShading: true }),
+      roof2: new THREE.MeshStandardMaterial({ color: 0x4ca2aa, roughness: 0.8, flatShading: true }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x324651, roughness: 0.8, flatShading: true }),
+      metal: new THREE.MeshStandardMaterial({ color: 0xa7c9d0, metalness: 0.35, roughness: 0.5, flatShading: true }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0xf4c64d, roughness: 0.8, flatShading: true }),
+      water: new THREE.MeshStandardMaterial({
+        color: 0x55bde0,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.24,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+        flatShading: true
+      })
+    };
+
+    function shadowify(obj) {
+      obj.traverse(child => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+      return obj;
+    }
+
+    function mesh(geo, mat, x = 0, y = 0, z = 0) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    // ---------- Environment ----------
+    const oceanGeo = new THREE.PlaneGeometry(72, 72, 45, 45);
+    const oceanPos = oceanGeo.attributes.position;
+    const oceanBase = new Float32Array(oceanPos.array);
+    const ocean = new THREE.Mesh(oceanGeo, MAT.water);
+    ocean.rotation.x = -Math.PI / 2;
+    ocean.position.y = -1.35;
+    ocean.receiveShadow = true;
+    scene.add(ocean);
+
+    const islandBase = mesh(new THREE.CylinderGeometry(7.7, 9.1, 2.7, 14, 3), MAT.sand, 0, -0.05, 0);
+    world.add(islandBase);
+
+    const islandTop = mesh(new THREE.CylinderGeometry(7.72, 7.78, 0.62, 14), MAT.grass, 0, 1.55, 0);
+    world.add(islandTop);
+
+    // Irregular grass mounds
+    const moundData = [
+      [-5.8, 1.92, -3.5, 2.1, 0.55],
+      [5.2, 1.9, -3.9, 2.4, 0.70],
+      [-5.4, 1.86, 4.1, 2.0, 0.50],
+      [5.7, 1.83, 3.8, 1.8, 0.45]
+    ];
+    moundData.forEach(([x,y,z,s,sy]) => {
+      const mound = mesh(new THREE.IcosahedronGeometry(1.1, 1), MAT.grassLight, x, y, z);
+      mound.scale.set(s, sy, s);
+      world.add(mound);
+    });
+
+    // Central small pond for Khok Nong Na feeling
+    const pondRim = mesh(new THREE.TorusGeometry(1.45, 0.26, 7, 16), MAT.sand, -4.8, 2.02, 0.9);
+    pondRim.rotation.x = Math.PI / 2;
+    world.add(pondRim);
+    const pond = mesh(new THREE.CircleGeometry(1.32, 24), MAT.water, -4.8, 2.035, 0.9);
+    pond.rotation.x = -Math.PI / 2;
+    pond.material = MAT.water.clone();
+    pond.material.opacity = 0.9;
+    world.add(pond);
+
+    // Decorative stones
+    for (let i = 0; i < 25; i++) {
+      const a = (i / 25) * Math.PI * 2 + (i % 3) * .09;
+      const r = 7.2 + (i % 2) * .35;
+      const stone = mesh(
+        new THREE.DodecahedronGeometry(0.18 + (i % 4) * 0.025, 0),
+        new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0xc9b691 : 0x9aa9a5, roughness: 1, flatShading: true }),
+        Math.cos(a) * r, 1.89, Math.sin(a) * r
+      );
+      stone.scale.y = .65;
+      world.add(stone);
+    }
+
+    function createCloud(x, y, z, scale = 1) {
+      const g = new THREE.Group();
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 });
+      [[0,0,0,1.0], [0.9,.15,0,.72], [-.8,.08,.1,.68], [.15,.42,.1,.62]].forEach(([px,py,pz,s]) => {
+        const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), cloudMat);
+        c.position.set(px,py,pz);
+        c.scale.set(1.25*s,.72*s,.82*s);
+        g.add(c);
+      });
+      g.position.set(x,y,z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+      clouds.push(g);
+    }
+
+    createCloud(-19, 13, -15, 1.35);
+    createCloud(17, 11, -20, 1.05);
+    createCloud(-13, 16, 11, .8);
+
+    // ---------- Trees ----------
+    function createTree(x, z, scale = 1, hue = 0) {
+      const g = new THREE.Group();
+      const trunk = mesh(new THREE.CylinderGeometry(.19, .26, 1.8, 7), MAT.wood, 0, .9, 0);
+      g.add(trunk);
+
+      const leafMat1 = new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setHSL(0.29 + hue, .52, .48),
+        roughness: 1,
+        flatShading: true
+      });
+      const leafMat2 = new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setHSL(0.30 + hue, .55, .58),
+        roughness: 1,
+        flatShading: true
+      });
+
+      const crown = new THREE.Group();
+      const leaf1 = mesh(new THREE.IcosahedronGeometry(.92, 1), leafMat1, 0, 1.98, 0);
+      leaf1.scale.set(1.2, .95, 1.05);
+      const leaf2 = mesh(new THREE.IcosahedronGeometry(.70, 1), leafMat2, .56, 2.02, .08);
+      const leaf3 = mesh(new THREE.IcosahedronGeometry(.66, 1), leafMat2, -.5, 2.0, .15);
+      crown.add(leaf1, leaf2, leaf3);
+      g.add(crown);
+
+      g.position.set(x, 2.0, z);
+      g.scale.setScalar(scale);
+      g.userData.crown = crown;
+      g.userData.phase = Math.random() * Math.PI * 2;
+      world.add(g);
+      shadowify(g);
+      trees.push(g);
+      return g;
+    }
+
+    [
+      [-6.1,-4.8,.9], [-4.1,-5.9,.7], [-1.6,-6.4,.75],
+      [5.7,-4.4,.9], [6.6,-1.8,.7], [6.3,4.4,.85],
+      [3.6,6.0,.72], [-2.2,6.4,.82], [-6.0,4.8,.8]
+    ].forEach((t,i) => createTree(t[0],t[1],t[2], (i%2)*.012));
+
+    // ---------- House ----------
+    const houseRoot = new THREE.Group();
+    houseRoot.position.set(4.35, 2.0, -2.9);
+    world.add(houseRoot);
+
+    function clearGroup(group) {
+      while (group.children.length) {
+        const child = group.children.pop();
+        child.traverse?.(n => {
+          if (n.geometry) n.geometry.dispose();
+          if (n.material && !Object.values(MAT).includes(n.material)) {
+            if (Array.isArray(n.material)) n.material.forEach(m => m.dispose?.());
+            else n.material.dispose?.();
+          }
+        });
+      }
+    }
+
+    function buildHouse(level) {
+      clearGroup(houseRoot);
+
+      const baseW = level === 1 ? 2.4 : level === 2 ? 3.0 : 3.5;
+      const baseH = level === 1 ? 1.55 : level === 2 ? 2.0 : 2.35;
+      const body = mesh(new THREE.BoxGeometry(baseW, baseH, 2.15), MAT.white, 0, baseH/2, 0);
+      houseRoot.add(body);
+
+      const roofMat = level === 3 ? MAT.roof2 : MAT.roof;
+      const roof = mesh(new THREE.ConeGeometry(baseW * .83, 1.35, 4), roofMat, 0, baseH + .52, 0);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.z = 0.82;
+      houseRoot.add(roof);
+
+      const door = mesh(new THREE.BoxGeometry(.55, .95, .12), MAT.woodLight, 0, .52, 1.12);
+      houseRoot.add(door);
+
+      [-.72,.72].forEach(x => {
+        const win = mesh(new THREE.BoxGeometry(.48,.46,.09), new THREE.MeshStandardMaterial({
+          color: 0x91dcf0, emissive: 0x316c7d, emissiveIntensity: .22, roughness: .35
+        }), x, baseH*.63, 1.12);
+        houseRoot.add(win);
+      });
+
+      if (level >= 2) {
+        const side = mesh(new THREE.BoxGeometry(1.25, 1.35, 1.65), MAT.white, baseW*.53, .68, -.05);
+        houseRoot.add(side);
+        const sideRoof = mesh(new THREE.ConeGeometry(.92, .75, 4), roofMat, baseW*.53, 1.62, -.05);
+        sideRoof.rotation.y = Math.PI / 4;
+        sideRoof.scale.z = .82;
+        houseRoot.add(sideRoof);
+      }
+
+      if (level >= 3) {
+        const balcony = mesh(new THREE.BoxGeometry(2.0,.14,.7), MAT.woodLight, 0, 1.62, 1.33);
+        houseRoot.add(balcony);
+        for (let i = -3; i <= 3; i++) {
+          const post = mesh(new THREE.CylinderGeometry(.035,.04,.48,6), MAT.wood, i*.28, 1.88, 1.62);
+          houseRoot.add(post);
+        }
+        const topWindow = mesh(new THREE.BoxGeometry(.58,.52,.12), new THREE.MeshStandardMaterial({
+          color: 0xa7e4f4, emissive: 0x316c7d, emissiveIntensity: .25
+        }), 0, 1.72, 1.11);
+        houseRoot.add(topWindow);
+      }
+
+      const chimney = mesh(new THREE.BoxGeometry(.35, 1.05, .35), MAT.dark, baseW*.28, baseH+.72, -.25);
+      houseRoot.add(chimney);
+      houseRoot.userData.chimney = chimney;
+      shadowify(houseRoot);
+    }
+
+    buildHouse(1);
+
+    // ---------- Chicken coop ----------
+    const coop = new THREE.Group();
+    coop.position.set(4.65, 2.02, 3.35);
+    world.add(coop);
+
+    coop.add(mesh(new THREE.BoxGeometry(2.25,1.15,1.65), MAT.woodLight, 0,.62,0));
+    const coopRoof = mesh(new THREE.ConeGeometry(1.75,.95,4), MAT.roof, 0,1.48,0);
+    coopRoof.rotation.y = Math.PI/4;
+    coopRoof.scale.z = .73;
+    coop.add(coopRoof);
+
+    const coopDoor = mesh(new THREE.BoxGeometry(.66,.84,.08), MAT.dark, 0,.46,.87);
+    coop.add(coopDoor);
+
+    const coopFence = new THREE.Group();
+    for (let i = -2; i <= 2; i++) {
+      coopFence.add(mesh(new THREE.CylinderGeometry(.045,.055,.8,6), MAT.wood, i*.42,.4,1.9));
+    }
+    coopFence.add(mesh(new THREE.BoxGeometry(2.0,.09,.09), MAT.wood, 0,.25,1.9));
+    coopFence.add(mesh(new THREE.BoxGeometry(2.0,.09,.09), MAT.wood, 0,.63,1.9));
+    coop.add(coopFence);
+
+    const coopChimney = mesh(new THREE.CylinderGeometry(.13,.17,.72,7), MAT.dark, .58,1.72,-.2);
+    coop.add(coopChimney);
+
+    function createChicken(x,z,rot=0) {
+      const g = new THREE.Group();
+      const body = mesh(new THREE.SphereGeometry(.22,8,6), MAT.white,0,.24,0);
+      body.scale.set(1,.85,1.25);
+      const head = mesh(new THREE.SphereGeometry(.15,8,6), MAT.white,0,.45,.2);
+      const beak = mesh(new THREE.ConeGeometry(.06,.16,5), MAT.yellow,0,.43,.39);
+      beak.rotation.x = Math.PI/2;
+      const comb = mesh(new THREE.SphereGeometry(.06,6,5), MAT.roof,0,.59,.18);
+      const leg1 = mesh(new THREE.CylinderGeometry(.018,.018,.17,5), MAT.yellow,-.08,.07,0);
+      const leg2 = mesh(new THREE.CylinderGeometry(.018,.018,.17,5), MAT.yellow,.08,.07,0);
+      g.add(body,head,beak,comb,leg1,leg2);
+      g.position.set(x,2.05,z);
+      g.rotation.y = rot;
+      world.add(g);
+    }
+    createChicken(4.1,5.0,.2);
+    createChicken(5.2,4.9,-.5);
+
+    // ---------- Well ----------
+    const well = new THREE.Group();
+    well.position.set(-5.55, 2.04, -2.1);
+    world.add(well);
+    for (let i=0;i<12;i++) {
+      const a = i/12*Math.PI*2;
+      const block = mesh(new THREE.BoxGeometry(.45,.32,.28), new THREE.MeshStandardMaterial({
+        color: i%2 ? 0xaab2a7 : 0xc3c8bc, roughness: 1, flatShading: true
+      }), Math.cos(a)*.62,.16,Math.sin(a)*.62);
+      block.rotation.y = -a;
+      well.add(block);
+    }
+    well.add(mesh(new THREE.CylinderGeometry(.48,.48,.12,18), new THREE.MeshStandardMaterial({
+      color: 0x378db0, roughness: .25
+    }),0,.28,0));
+    [-.72,.72].forEach(x => well.add(mesh(new THREE.CylinderGeometry(.07,.085,1.8,7),MAT.wood,x,1.05,0)));
+    const beam = mesh(new THREE.CylinderGeometry(.08,.08,1.7,7),MAT.wood,0,1.75,0);
+    beam.rotation.z = Math.PI/2;
+    well.add(beam);
+    const roofWell = mesh(new THREE.ConeGeometry(1.25,.7,4),MAT.roof2,0,2.05,0);
+    roofWell.rotation.y = Math.PI/4;
+    roofWell.scale.z = .7;
+    well.add(roofWell);
+    shadowify(well);
+
+    // ---------- Plot system ----------
+    function createPlot(index, x, z) {
+      const root = new THREE.Group();
+      root.position.set(x, 2.04, z);
+      root.userData.type = "plot";
+      root.userData.index = index;
+
+      const bed = mesh(new THREE.BoxGeometry(1.56,.30,1.25), MAT.soil,0,.15,0);
+      bed.geometry.translate(0,0,0);
+      root.add(bed);
+
+      for (let r=-1;r<=1;r++) {
+        const furrow = mesh(new THREE.BoxGeometry(1.32,.055,.16), MAT.soilDark,0,.34,r*.32);
+        root.add(furrow);
+      }
+
+      const lockMat = new THREE.MeshStandardMaterial({
+        color: 0xb6c2bb, transparent: true, opacity: .68, roughness: 1, flatShading: true
+      });
+      const lock = mesh(new THREE.BoxGeometry(1.62,.38,1.31), lockMat,0,.20,0);
+      lock.visible = index >= state.unlockedPlots;
+      root.add(lock);
+
+      const lockIcon = makeTextSprite("🔒", { fontSize: 65, background: "rgba(255,255,255,.75)", color: "#41545a", scale: [0.72,0.72] });
+      lockIcon.position.set(0,1.05,0);
+      lockIcon.visible = lock.visible;
+      root.add(lockIcon);
+
+      root.userData.lock = lock;
+      root.userData.lockIcon = lockIcon;
+      root.userData.crop = null;
+      root.userData.elapsed = 0;
+      root.userData.mature = false;
+      root.userData.plant = null;
+      root.userData.progress = null;
+
+      world.add(root);
+      interactive.push(root);
+      plots.push(root);
+    }
+
+    const xCols = [-2.25, -0.45, 1.35];
+    const zRows = [-2.25, -0.65, 0.95, 2.55];
+    let plotIndex = 0;
+    for (const z of zRows) {
+      for (const x of xCols) createPlot(plotIndex++, x, z);
+    }
+
+    function makeTextSprite(text, options = {}) {
+      const {
+        fontSize = 54,
+        color = "#173b49",
+        background = "rgba(255,255,255,.85)",
+        border = "rgba(255,255,255,.9)",
+        scale = [2.1, .62],
+        padding = 22
+      } = options;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      roundRect(ctx, 5, 5, canvas.width-10, canvas.height-10, 48);
+      ctx.fillStyle = background;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+      ctx.font = `700 ${fontSize}px Kanit, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.fillText(text, canvas.width/2, canvas.height/2 + 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(scale[0], scale[1], 1);
+      sprite.userData.canvas = canvas;
+      sprite.userData.ctx = ctx;
+      sprite.userData.texture = texture;
+      sprite.userData.options = { fontSize, color, background, border, scale, padding };
+      return sprite;
+    }
+
+    function updateTextSprite(sprite, text, styleOverrides = {}) {
+      const canvas = sprite.userData.canvas;
+      const ctx = sprite.userData.ctx;
+      const opt = { ...sprite.userData.options, ...styleOverrides };
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      roundRect(ctx, 5, 5, canvas.width-10, canvas.height-10, 48);
+      ctx.fillStyle = opt.background;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = opt.border;
+      ctx.stroke();
+      ctx.font = `700 ${opt.fontSize}px Kanit, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = opt.color;
+      ctx.fillText(text, canvas.width/2, canvas.height/2 + 2);
+      sprite.userData.texture.needsUpdate = true;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r,w/2,h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+rr,y);
+      ctx.arcTo(x+w,y,x+w,y+h,rr);
+      ctx.arcTo(x+w,y+h,x,y+h,rr);
+      ctx.arcTo(x,y+h,x,y,rr);
+      ctx.arcTo(x,y,x+w,y,rr);
+      ctx.closePath();
+    }
+
+    function createProgressSprite() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 64;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(1.28,.32,1);
+      sprite.userData.canvas = canvas;
+      sprite.userData.ctx = canvas.getContext("2d");
+      sprite.userData.texture = texture;
+      updateProgress(sprite,0);
+      return sprite;
+    }
+
+    function updateProgress(sprite, progress) {
+      const ctx = sprite.userData.ctx;
+      const w = sprite.userData.canvas.width;
+      const h = sprite.userData.canvas.height;
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = "rgba(25,54,56,.45)";
+      roundRect(ctx, 5, 7, w-10, h-14, 22);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      roundRect(ctx, 12, 14, w-24, h-28, 16);
+      ctx.fill();
+      const fillW = Math.max(0, (w-34) * THREE.MathUtils.clamp(progress,0,1));
+      const grd = ctx.createLinearGradient(17,0,w-17,0);
+      grd.addColorStop(0,"#75db72");
+      grd.addColorStop(1,"#f5cf55");
+      ctx.fillStyle = grd;
+      roundRect(ctx,17,19,fillW,h-38,11);
+      ctx.fill();
+      sprite.userData.texture.needsUpdate = true;
+    }
+
+    function createPlantModel(cropKey) {
+      const crop = CROPS[cropKey];
+      const g = new THREE.Group();
+
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3d984f, roughness: 1, flatShading: true });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x5ebc61, roughness: 1, flatShading: true });
+      const cropMat = new THREE.MeshStandardMaterial({ color: crop.color, roughness: .82, flatShading: true });
+
+      const stem = mesh(new THREE.CylinderGeometry(.035,.052,.72,6), stemMat,0,.38,0);
+      g.add(stem);
+
+      for (let i=0;i<4;i++) {
+        const leaf = mesh(new THREE.SphereGeometry(.18,7,5), leafMat, Math.cos(i*Math.PI/2)*.14,.32+i*.06,Math.sin(i*Math.PI/2)*.14);
+        leaf.scale.set(1.6,.38,.75);
+        leaf.rotation.y = i*Math.PI/2;
+        leaf.rotation.z = (i%2 ? -1 : 1)*.32;
+        g.add(leaf);
+      }
+
+      if (crop.kind === "eggplant") {
+        for (let i=0;i<3;i++) {
+          const a = i/3*Math.PI*2;
+          const fruit = mesh(new THREE.SphereGeometry(.18,8,6), cropMat,Math.cos(a)*.22,.66+Math.sin(i)*.06,Math.sin(a)*.22);
+          fruit.scale.set(1,.92,1.08);
+          g.add(fruit);
+        }
+      }
+
+      if (crop.kind === "chili") {
+        for (let i=0;i<4;i++) {
+          const a = i/4*Math.PI*2;
+          const fruit = mesh(new THREE.ConeGeometry(.08,.40,7),cropMat,Math.cos(a)*.24,.62,Math.sin(a)*.24);
+          fruit.rotation.z = .28*Math.cos(a);
+          fruit.rotation.x = .28*Math.sin(a);
+          g.add(fruit);
+        }
+      }
+
+      if (["leaf","bokchoy","vine"].includes(crop.kind)) {
+        for (let i=0;i<7;i++) {
+          const a = i/7*Math.PI*2;
+          const leaf = mesh(new THREE.IcosahedronGeometry(.24,1),cropMat,Math.cos(a)*.22,.52+Math.sin(i*.8)*.04,Math.sin(a)*.22);
+          leaf.scale.set(.75,1.35,.48);
+          leaf.rotation.z = Math.cos(a)*.62;
+          leaf.rotation.x = Math.sin(a)*.62;
+          g.add(leaf);
+        }
+        const center = mesh(new THREE.IcosahedronGeometry(.24,1),cropMat,0,.68,0);
+        g.add(center);
+      }
+
+      if (crop.kind === "luffa") {
+        const poleMat = new THREE.MeshStandardMaterial({ color:0x9b6e43,roughness:1,flatShading:true });
+        [-.34,.34].forEach(x => g.add(mesh(new THREE.CylinderGeometry(.025,.035,1.45,6),poleMat,x,.73,0)));
+        const cross = mesh(new THREE.CylinderGeometry(.025,.025,.86,6),poleMat,0,1.38,0);
+        cross.rotation.z = Math.PI/2;
+        g.add(cross);
+
+        for (let i=0;i<4;i++) {
+          const a=i/4*Math.PI*2;
+          const vine=mesh(new THREE.TorusGeometry(.22,.025,5,12,Math.PI*1.45),stemMat,Math.cos(a)*.12,.95,Math.sin(a)*.12);
+          vine.rotation.x=Math.PI/2;
+          vine.rotation.z=a;
+          g.add(vine);
+        }
+        [-.18,.18].forEach((x,i)=>{
+          const fruit=mesh(new THREE.CylinderGeometry(.075,.095,.52,6),cropMat,x,1.08,(i-.5)*.16);
+          fruit.rotation.z=.12*(i?1:-1);
+          g.add(fruit);
+        });
+      }
+
+      g.scale.setScalar(.18);
+      shadowify(g);
+      return g;
+    }
+
+    function plantCrop(plot, cropKey) {
+      const crop = CROPS[cropKey];
+      if (state.coins < crop.cost) {
+        sfx("wrong");
+        showToast("เหรียญไม่พอสำหรับซื้อเมล็ด");
+        floatingAtObject(plot, "เหรียญไม่พอ!", "bad");
+        return;
+      }
+
+      state.coins -= crop.cost;
+      plot.userData.crop = cropKey;
+      plot.userData.elapsed = 0;
+      plot.userData.mature = false;
+
+      const plant = createPlantModel(cropKey);
+      plant.position.y = .34;
+      plot.add(plant);
+      plot.userData.plant = plant;
+
+      const progress = createProgressSprite();
+      progress.position.set(0,1.45,0);
+      plot.add(progress);
+      plot.userData.progress = progress;
+
+      sfx("plant");
+      floatingAtObject(plot, `-${crop.cost} 🪙`, "bad");
+      updateUI();
+    }
+
+    function harvestCrop(plot) {
+      const cropKey = plot.userData.crop;
+      if (!cropKey || !plot.userData.mature) return;
+      state.inventory[cropKey] += 1;
+      const crop = CROPS[cropKey];
+
+      const plant = plot.userData.plant;
+      if (plant) {
+        plant.scale.setScalar(1.45);
+        setTimeout(() => {
+          plot.remove(plant);
+          disposeObject(plant);
+        }, 90);
+      }
+      if (plot.userData.progress) {
+        plot.remove(plot.userData.progress);
+        disposeObject(plot.userData.progress);
+      }
+
+      plot.userData.crop = null;
+      plot.userData.elapsed = 0;
+      plot.userData.mature = false;
+      plot.userData.plant = null;
+      plot.userData.progress = null;
+
+      sfx("harvest");
+      floatingAtObject(plot, `+1 ${crop.emoji}`, "good");
+      spawnHarvestBurst(plot.getWorldPosition(new THREE.Vector3()));
+      updateUI();
+    }
+
+    function disposeObject(obj) {
+      obj.traverse?.(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material && !Object.values(MAT).includes(n.material)) {
+          if (Array.isArray(n.material)) n.material.forEach(m => {
+            m.map?.dispose?.(); m.dispose?.();
+          });
+          else {
+            n.material.map?.dispose?.();
+            n.material.dispose?.();
+          }
+        }
+      });
+    }
+
+    // ---------- Robot ----------
+    const robot = new THREE.Group();
+    robot.position.set(-4.1, 2.04, 3.2);
+    robot.userData.type = "robot";
+    world.add(robot);
+    interactive.push(robot);
+
+    const robotBody = mesh(new THREE.BoxGeometry(.95,1.05,.68), MAT.metal,0,.98,0);
+    robotBody.geometry.translate(0,0,0);
+    robot.add(robotBody);
+
+    const robotHead = mesh(new THREE.BoxGeometry(.82,.62,.64), MAT.white,0,1.88,0);
+    robot.add(robotHead);
+
+    const face = mesh(new THREE.BoxGeometry(.62,.34,.035), MAT.dark,0,1.88,.34);
+    robot.add(face);
+
+    [-.18,.18].forEach(x => {
+      const eyeMat = new THREE.MeshStandardMaterial({ color:0x6ff7ff,emissive:0x2dd9e4,emissiveIntensity:2.1 });
+      const eye = mesh(new THREE.SphereGeometry(.055,8,6),eyeMat,x,1.91,.37);
+      robot.add(eye);
+    });
+
+    const antenna = mesh(new THREE.CylinderGeometry(.025,.025,.38,6), MAT.dark,0,2.34,0);
+    robot.add(antenna);
+    const antennaBall = mesh(new THREE.SphereGeometry(.09,8,6), MAT.roof,0,2.56,0);
+    robot.add(antennaBall);
+
+    [-.62,.62].forEach((x,i) => {
+      const arm = mesh(new THREE.CylinderGeometry(.085,.085,.82,7), MAT.metal,x,1.04,0);
+      arm.rotation.z = i ? -.25 : .25;
+      robot.add(arm);
+      const hand = mesh(new THREE.SphereGeometry(.13,7,6), MAT.dark,x+(i?.10:-.10),.64,0);
+      robot.add(hand);
+    });
+
+    [-.28,.28].forEach(x => {
+      const leg = mesh(new THREE.CylinderGeometry(.10,.12,.65,7), MAT.dark,x,.35,0);
+      robot.add(leg);
+      const foot = mesh(new THREE.BoxGeometry(.32,.16,.48), MAT.metal,x,.09,.10);
+      robot.add(foot);
+    });
+
+    robot.userData.body = robotBody;
+    robot.userData.baseY = robot.position.y;
+
+    const robotLabel = makeTextSprite("QUIZ 🤖", {
+      fontSize: 50,
+      background: "rgba(255,255,255,.91)",
+      color: "#184a5a",
+      scale: [2.15,.66]
+    });
+    robotLabel.position.set(0,3.12,0);
+    robot.add(robotLabel);
+    robot.userData.label = robotLabel;
+    shadowify(robot);
+
+    // ---------- Particle helpers ----------
+    function spawnSmoke() {
+      const p = mesh(new THREE.IcosahedronGeometry(.12,1), new THREE.MeshBasicMaterial({
+        color:0xffffff,transparent:true,opacity:.50
+      }));
+      const pos = new THREE.Vector3(.58,2.13,-.2);
+      coop.localToWorld(pos);
+      p.position.copy(pos);
+      p.scale.setScalar(.7+Math.random()*.55);
+      p.userData.life=2.7;
+      p.userData.maxLife=2.7;
+      p.userData.v=new THREE.Vector3((Math.random()-.5)*.12,.45+Math.random()*.16,(Math.random()-.5)*.12);
+      scene.add(p);
+      smokeParticles.push(p);
+    }
+
+    function spawnWaterRain() {
+      for (let i=0;i<4;i++) {
+        const p=mesh(new THREE.SphereGeometry(.035,5,4),new THREE.MeshBasicMaterial({
+          color:0x61d6ff,transparent:true,opacity:.92
+        }));
+        p.position.set(-2.8+Math.random()*6.0,7+Math.random()*2,-3+Math.random()*6.2);
+        p.userData.life=1.7;
+        p.userData.v=new THREE.Vector3((Math.random()-.5)*.05,-4.2-Math.random()*1.2,(Math.random()-.5)*.05);
+        scene.add(p);
+        waterParticles.push(p);
+      }
+    }
+
+    function spawnSparks() {
+      const origin=robot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1.3,0));
+      for(let i=0;i<5;i++){
+        const p=mesh(new THREE.TetrahedronGeometry(.045),new THREE.MeshBasicMaterial({
+          color:i%2?0xffd65c:0xff794c
+        }));
+        p.position.copy(origin);
+        p.userData.life=.75+Math.random()*.55;
+        p.userData.v=new THREE.Vector3((Math.random()-.5)*2.4,1.2+Math.random()*2.3,(Math.random()-.5)*2.4);
+        scene.add(p);
+        sparkParticles.push(p);
+      }
+    }
+
+    function spawnHarvestBurst(pos) {
+      for(let i=0;i<10;i++){
+        const p=mesh(new THREE.OctahedronGeometry(.045+Math.random()*.035),new THREE.MeshBasicMaterial({
+          color:i%2?0xffe47a:0xa8f48f,transparent:true,opacity:1
+        }));
+        p.position.copy(pos).add(new THREE.Vector3(0,.8,0));
+        p.userData.life=.8+Math.random()*.45;
+        p.userData.v=new THREE.Vector3((Math.random()-.5)*1.5,.8+Math.random()*1.5,(Math.random()-.5)*1.5);
+        scene.add(p);
+        sparkParticles.push(p);
+      }
+    }
+
+    // ---------- Interactions ----------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDown = null;
+
+    renderer.domElement.addEventListener("pointerdown", e => {
+      pointerDown = { x:e.clientX, y:e.clientY };
+      ensureAudio();
+    });
+
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (!pointerDown) return;
+      const moved = Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y);
+      pointerDown = null;
+      if (moved > 7) return;
+
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer,camera);
+
+      const hits = raycaster.intersectObjects(interactive,true);
+      if (!hits.length) return;
+
+      let obj=hits[0].object;
+      while(obj && !obj.userData.type) obj=obj.parent;
+      if(!obj) return;
+
+      if(obj.userData.type==="plot"){
+        const plot=plots[obj.userData.index];
+        if(obj.userData.index>=state.unlockedPlots){
+          sfx("wrong");
+          showToast("แปลงนี้ยังล็อกอยู่ ซื้อขยายแปลงก่อน");
+          floatingAtObject(plot,"ยังไม่ปลดล็อก 🔒","bad");
+        } else if(!plot.userData.crop){
+          plantCrop(plot,state.selectedCrop);
+        } else if(plot.userData.mature){
+          harvestCrop(plot);
+        } else {
+          const crop=CROPS[plot.userData.crop];
+          const left=Math.max(0,crop.grow-plot.userData.elapsed);
+          showToast(`กำลังโต เหลือประมาณ ${left.toFixed(1)} วินาที`);
+        }
+      }
+
+      if(obj.userData.type==="robot") openRobotQuiz();
+    });
+
+    function openRobotQuiz() {
+      const now=performance.now()/1000;
+      if(now<state.robotBrokenUntil){
+        sfx("wrong");
+        showToast(`หุ่นยนต์กำลังซ่อม เหลือ ${Math.ceil(state.robotBrokenUntil-now)} วินาที`);
+        return;
+      }
+      generateQuiz();
+      quizModal.style.display="flex";
+    }
+
+    function generateQuiz() {
+      const ops=["+","−","×"];
+      const op=ops[Math.floor(Math.random()*ops.length)];
+      let a,b,answer;
+      if(op==="+"){
+        a=3+Math.floor(Math.random()*47);
+        b=2+Math.floor(Math.random()*35);
+        answer=a+b;
+      }else if(op==="−"){
+        a=12+Math.floor(Math.random()*48);
+        b=2+Math.floor(Math.random()*(a-2));
+        answer=a-b;
+      }else{
+        a=2+Math.floor(Math.random()*10);
+        b=2+Math.floor(Math.random()*10);
+        answer=a*b;
+      }
+      currentQuiz={answer};
+      questionEl.textContent=`${a} ${op} ${b} = ?`;
+      const set=new Set([answer]);
+      while(set.size<4){
+        const delta=(Math.floor(Math.random()*13)-6)||3;
+        set.add(Math.max(0,answer+delta));
+      }
+      const choices=[...set].sort(()=>Math.random()-.5);
+      answersEl.innerHTML="";
+      choices.forEach(v=>{
+        const btn=document.createElement("button");
+        btn.className="answer-btn";
+        btn.textContent=v;
+        btn.addEventListener("click",()=>answerQuiz(v));
+        answersEl.appendChild(btn);
+      });
+    }
+
+    function answerQuiz(value) {
+      quizModal.style.display="none";
+      const now=performance.now()/1000;
+      if(value===currentQuiz.answer){
+        state.buffUntil=now+10;
+        sfx("correct");
+        floatingAtObject(robot,"ตอบถูก! รดน้ำ 💦","good");
+        showToast("ตอบถูก! พืชทุกแปลงโตเร็วขึ้น 1.5 เท่า");
+        updateTextSprite(robotLabel,"รดน้ำ 💦",{
+          background:"rgba(222,251,255,.94)",color:"#1378a0"
+        });
+      }else{
+        state.robotBrokenUntil=now+10;
+        state.buffUntil=0;
+        sfx("wrong");
+        floatingAtObject(robot,"ตอบผิด! หุ่นยนต์พัง ⚡","bad");
+        showToast(`คำตอบที่ถูกคือ ${currentQuiz.answer} — หุ่นยนต์พัง 10 วินาที`);
+        spawnSparks();
+      }
+      updateUI();
+    }
+
+    closeQuiz.addEventListener("click",()=>quizModal.style.display="none");
+    quizModal.addEventListener("pointerdown",e=>{
+      if(e.target===quizModal) quizModal.style.display="none";
+    });
+
+    // ---------- UI ----------
+    function buildSeedCards() {
+      seedGrid.innerHTML="";
+      Object.entries(CROPS).forEach(([key,crop])=>{
+        const btn=document.createElement("button");
+        btn.className="seed-card"+(key===state.selectedCrop?" selected":"");
+        btn.dataset.crop=key;
+        btn.innerHTML=`
+          <div class="seed-emoji">${crop.emoji}</div>
+          <div class="seed-name">${crop.name}</div>
+          <div class="seed-meta">ทุน ${crop.cost} • ขาย ${crop.sell}<br>โต ${crop.grow} วินาที</div>
+        `;
+        btn.addEventListener("click",()=>{
+          state.selectedCrop=key;
+          document.querySelectorAll(".seed-card").forEach(el=>el.classList.toggle("selected",el.dataset.crop===key));
+          sfx("plant");
+          updateUI();
+        });
+        seedGrid.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+        document.querySelectorAll(".shop-panel").forEach(p=>p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab==="seeds"?"seedsPanel":"buildPanel").classList.add("active");
+      });
+    });
+
+    sellBtn.addEventListener("click",()=>{
+      ensureAudio();
+      let total=0;
+      let count=0;
+      for(const [key,qty] of Object.entries(state.inventory)){
+        total+=qty*CROPS[key].sell;
+        count+=qty;
+      }
+      if(!count){
+        sfx("wrong");
+        showToast("ยังไม่มีผลผลิตในคลัง");
+        floatingAtScreen(innerWidth*.78,innerHeight*.78,"คลังว่าง","bad");
+        return;
+      }
+      Object.keys(state.inventory).forEach(k=>state.inventory[k]=0);
+      state.coins+=total;
+      sfx("coin");
+      floatingAtScreen(innerWidth*.78,innerHeight*.72,`+${total} 🪙`,"coin");
+      showToast(`ขายผลผลิต ${count} ชิ้น ได้ ${total} เหรียญ`);
+      updateUI();
+    });
+
+    expandBtn.addEventListener("click",()=>{
+      ensureAudio();
+      if(state.unlockedPlots>=state.maxPlots){
+        sfx("wrong");
+        showToast("ปลดล็อกแปลงครบ 12 แปลงแล้ว");
+        return;
+      }
+      if(state.coins<150){
+        sfx("wrong");
+        showToast("เหรียญไม่พอสำหรับขยายแปลง");
+        floatingAtScreen(innerWidth*.26,innerHeight*.65,"เหรียญไม่พอ!","bad");
+        return;
+      }
+      state.coins-=150;
+      state.unlockedPlots++;
+      updatePlotLocks();
+      sfx("build");
+      floatingAtObject(plots[state.unlockedPlots-1],"ปลดล็อกแปลงใหม่!","good");
+      updateUI();
+    });
+
+    houseBtn.addEventListener("click",()=>{
+      ensureAudio();
+      if(state.houseLevel>=3){
+        sfx("wrong");
+        showToast("บ้านอัปเกรดถึงระดับสูงสุดแล้ว");
+        return;
+      }
+      const price=state.houseLevel===1?300:800;
+      if(state.coins<price){
+        sfx("wrong");
+        showToast("เหรียญไม่พอสำหรับต่อเติมบ้าน");
+        floatingAtObject(houseRoot,"เหรียญไม่พอ!","bad");
+        return;
+      }
+      state.coins-=price;
+      state.houseLevel++;
+      buildHouse(state.houseLevel);
+      sfx("build");
+      floatingAtObject(houseRoot,`บ้านระดับ ${state.houseLevel}!`,"good");
+      showToast(`ต่อเติมบ้านเป็นระดับ ${state.houseLevel} สำเร็จ`);
+      updateUI();
+    });
+
+    resetBtn.addEventListener("click",()=>{
+      if(!confirm("เริ่มเกมใหม่และล้างความคืบหน้าทั้งหมดหรือไม่?")) return;
+      state.coins=100;
+      state.selectedCrop="eggplant";
+      state.unlockedPlots=6;
+      state.houseLevel=1;
+      state.inventory=Object.fromEntries(Object.keys(CROPS).map(k=>[k,0]));
+      state.buffUntil=0;
+      state.robotBrokenUntil=0;
+      plots.forEach(plot=>{
+        if(plot.userData.plant){ plot.remove(plot.userData.plant); disposeObject(plot.userData.plant); }
+        if(plot.userData.progress){ plot.remove(plot.userData.progress); disposeObject(plot.userData.progress); }
+        plot.userData.crop=null;
+        plot.userData.elapsed=0;
+        plot.userData.mature=false;
+        plot.userData.plant=null;
+        plot.userData.progress=null;
+      });
+      buildHouse(1);
+      updatePlotLocks();
+      buildSeedCards();
+      updateUI();
+      showToast("เริ่มเกมใหม่แล้ว");
+      sfx("build");
+    });
+
+    soundBtn.addEventListener("click",async()=>{
+      await ensureAudio();
+      state.soundOn=!state.soundOn;
+      soundBtn.textContent=state.soundOn?"🔊":"🔇";
+      if(state.soundOn) sfx("coin");
+    });
+
+    startBtn.addEventListener("click",async()=>{
+      await ensureAudio();
+      welcome.style.display="none";
+      sfx("correct");
+      showToast("เลือกเมล็ด แล้วคลิกแปลงว่างเพื่อปลูก");
+    });
+
+    function updatePlotLocks() {
+      plots.forEach((p,i)=>{
+        const locked=i>=state.unlockedPlots;
+        p.userData.lock.visible=locked;
+        p.userData.lockIcon.visible=locked;
+      });
+    }
+
+    function updateUI() {
+      coinValue.textContent=state.coins.toLocaleString("th-TH");
+      selectedValue.textContent=CROPS[state.selectedCrop].name;
+      const totalItems=Object.values(state.inventory).reduce((a,b)=>a+b,0);
+      inventoryValue.textContent=`${totalItems} ชิ้น`;
+
+      const now=performance.now()/1000;
+      if(now<state.robotBrokenUntil){
+        buffValue.textContent=`หุ่นยนต์พัง ${Math.ceil(state.robotBrokenUntil-now)} วิ`;
+      }else if(now<state.buffUntil){
+        buffValue.textContent=`รดน้ำ ${Math.ceil(state.buffUntil-now)} วิ`;
+      }else{
+        buffValue.textContent="ปกติ";
+      }
+
+      inventoryEl.innerHTML="";
+      const nonzero=Object.entries(state.inventory).filter(([,qty])=>qty>0);
+      if(!nonzero.length){
+        inventoryEl.innerHTML='<span class="inventory-empty">คลังว่าง — เก็บเกี่ยวผลผลิตก่อน</span>';
+      }else{
+        nonzero.forEach(([key,qty])=>{
+          const span=document.createElement("span");
+          span.className="inventory-chip";
+          span.textContent=`${CROPS[key].emoji} ${CROPS[key].name} × ${qty}`;
+          inventoryEl.appendChild(span);
+        });
+      }
+
+      expandMeta.textContent=state.unlockedPlots>=12
+        ?"ปลดล็อกครบ 12 แปลงแล้ว"
+        :`ปลดล็อกแล้ว ${state.unlockedPlots}/12 แปลง`;
+      expandBtn.disabled=state.unlockedPlots>=12;
+
+      if(state.houseLevel===1){
+        houseMeta.textContent="อัปเกรดเป็นระดับ 2";
+        housePrice.textContent="🪙 300";
+        houseBtn.disabled=false;
+      }else if(state.houseLevel===2){
+        houseMeta.textContent="อัปเกรดเป็นระดับ 3";
+        housePrice.textContent="🪙 800";
+        houseBtn.disabled=false;
+      }else{
+        houseMeta.textContent="ระดับสูงสุดแล้ว";
+        housePrice.textContent="สำเร็จ ✨";
+        houseBtn.disabled=true;
+      }
+    }
+
+    function showToast(text) {
+      toastEl.textContent=text;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2100);
+    }
+
+    function worldToScreen(pos) {
+      const v=pos.clone().project(camera);
+      return {
+        x:(v.x*.5+.5)*innerWidth,
+        y:(-v.y*.5+.5)*innerHeight
+      };
+    }
+
+    function floatingAtObject(obj,text,kind="") {
+      const pos=obj.getWorldPosition(new THREE.Vector3());
+      pos.y+=1.25;
+      const p=worldToScreen(pos);
+      floatingAtScreen(p.x,p.y,text,kind);
+    }
+
+    function floatingAtScreen(x,y,text,kind="") {
+      const el=document.createElement("div");
+      el.className=`float-text ${kind}`;
+      el.textContent=text;
+      el.style.left=`${x}px`;
+      el.style.top=`${y}px`;
+      floatingLayer.appendChild(el);
+      setTimeout(()=>el.remove(),1400);
+    }
+
+    // ---------- Animation ----------
+    const clock=new THREE.Clock();
+    let elapsedTime=0;
+    let smokeTimer=0;
+    let rainTimer=0;
+    let sparkTimer=0;
+    let lastStatusSecond=-1;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta=Math.min(clock.getDelta(),.05);
+      elapsedTime+=delta;
+      const now=performance.now()/1000;
+
+      controls.update();
+
+      // Ocean waves
+      for(let i=0;i<oceanPos.count;i++){
+        const ox=oceanBase[i*3];
+        const oy=oceanBase[i*3+1];
+        oceanPos.setZ(i,
+          Math.sin(ox*.42+elapsedTime*1.35)*.10+
+          Math.cos(oy*.33+elapsedTime*.95)*.075+
+          Math.sin((ox+oy)*.17+elapsedTime*.7)*.04
+        );
+      }
+      oceanPos.needsUpdate=true;
+      oceanGeo.computeVertexNormals();
+
+      // Pond shimmer
+      pond.position.y=2.035+Math.sin(elapsedTime*2.1)*.012;
+
+      // Trees sway
+      trees.forEach(t=>{
+        const p=t.userData.phase;
+        t.userData.crown.rotation.z=Math.sin(elapsedTime*.9+p)*.045;
+        t.userData.crown.rotation.x=Math.cos(elapsedTime*.72+p)*.025;
+      });
+
+      // Clouds drift
+      clouds.forEach((c,i)=>{
+        c.position.x+=delta*(.12+i*.035);
+        if(c.position.x>23)c.position.x=-23;
+      });
+
+      // Plant growth
+      const speed=now<state.buffUntil?1.5:1;
+      plots.forEach((plot,i)=>{
+        if(!plot.userData.crop || plot.userData.mature) {
+          if(plot.userData.mature && plot.userData.plant){
+            const pulse=1.02+Math.sin(elapsedTime*4+i)*.035;
+            plot.userData.plant.scale.setScalar(pulse);
+            plot.userData.plant.rotation.y+=delta*.22;
+          }
+          return;
+        }
+        const crop=CROPS[plot.userData.crop];
+        plot.userData.elapsed+=delta*speed;
+        const progress=Math.min(1,plot.userData.elapsed/crop.grow);
+        if(plot.userData.progress) updateProgress(plot.userData.progress,progress);
+        if(plot.userData.plant){
+          const s=.18+progress*.82;
+          plot.userData.plant.scale.setScalar(s);
+          plot.userData.plant.rotation.y=Math.sin(elapsedTime*1.5+i)*.045;
+        }
+        if(progress>=1){
+          plot.userData.mature=true;
+          if(plot.userData.progress){
+            plot.remove(plot.userData.progress);
+            disposeObject(plot.userData.progress);
+            plot.userData.progress=null;
+          }
+          if(plot.userData.plant){
+            plot.userData.plant.scale.setScalar(1.35);
+            setTimeout(()=> {
+              if(plot.userData.plant) plot.userData.plant.scale.setScalar(1);
+            },180);
+          }
+          sfx("harvest");
+          floatingAtObject(plot,"พร้อมเก็บเกี่ยว! ✨","good");
+        }
+      });
+
+      // Robot states and animations
+      const broken=now<state.robotBrokenUntil;
+      const buffed=now<state.buffUntil;
+
+      if(broken){
+        robot.rotation.z=Math.sin(elapsedTime*38)*.055;
+        robot.position.x=-4.1+Math.sin(elapsedTime*50)*.035;
+        const remain=Math.ceil(state.robotBrokenUntil-now);
+        updateTextSprite(robotLabel,`พัง! ${remain} วิ ⚡`,{
+          background:"rgba(255,226,221,.94)",color:"#bd3c37"
+        });
+        sparkTimer-=delta;
+        if(sparkTimer<=0){ spawnSparks(); sparkTimer=.42; }
+      }else{
+        robot.rotation.z=THREE.MathUtils.lerp(robot.rotation.z,0,.12);
+        robot.position.x=THREE.MathUtils.lerp(robot.position.x,-4.1,.12);
+
+        if(buffed){
+          robot.rotation.y+=delta*4.1;
+          robot.position.y=robot.userData.baseY+Math.abs(Math.sin(elapsedTime*5))*.16;
+          updateTextSprite(robotLabel,`รดน้ำ ${Math.ceil(state.buffUntil-now)} วิ 💦`,{
+            background:"rgba(222,251,255,.94)",color:"#1378a0"
+          });
+          rainTimer-=delta;
+          if(rainTimer<=0){ spawnWaterRain(); rainTimer=.13; }
+        }else{
+          robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,0,.08);
+          robot.position.y=THREE.MathUtils.lerp(robot.position.y,robot.userData.baseY,.12);
+          updateTextSprite(robotLabel,"QUIZ 🤖",{
+            background:"rgba(255,255,255,.91)",color:"#184a5a"
+          });
+        }
+      }
+
+      // Smoke
+      smokeTimer-=delta;
+      if(smokeTimer<=0){ spawnSmoke(); smokeTimer=.32; }
+      updateParticles(smokeParticles,delta,false);
+      updateParticles(waterParticles,delta,true);
+      updateParticles(sparkParticles,delta,true);
+
+      const currentSecond=Math.floor(now);
+      if(currentSecond!==lastStatusSecond){
+        lastStatusSecond=currentSecond;
+        updateUI();
+      }
+
+      renderer.render(scene,camera);
+    }
+
+    function updateParticles(list,delta,gravity) {
+      for(let i=list.length-1;i>=0;i--){
+        const p=list[i];
+        p.userData.life-=delta;
+        if(gravity) p.userData.v.y-=4.3*delta;
+        p.position.addScaledVector(p.userData.v,delta);
+
+        if(list===smokeParticles){
+          const ratio=Math.max(0,p.userData.life/p.userData.maxLife);
+          p.material.opacity=.5*ratio;
+          p.scale.multiplyScalar(1+delta*.42);
+        }else{
+          p.material.opacity=Math.max(0,p.userData.life*1.2);
+          p.rotation.x+=delta*5;
+          p.rotation.y+=delta*4;
+        }
+
+        if(p.userData.life<=0 || p.position.y<1.85){
+          scene.remove(p);
+          disposeObject(p);
+          list.splice(i,1);
+        }
+      }
+    }
+
+    // ---------- Resize ----------
+    addEventListener("resize",()=>{
+      camera.aspect=innerWidth/innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth,innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    });
+
+    // ---------- Init ----------
+    buildSeedCards();
+    updatePlotLocks();
+    updateUI();
+    animate();
+  </script>
+</body>
+</html>
